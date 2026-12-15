@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>虎科大偷點喝的不揪 - 線上團購點餐系統</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans TC & Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 引入 FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pastelPink: '#F8BBD0',
+                        pastelBlue: '#B3E5FC',
+                        pastelGreen: '#C8E6C9',
+                        mintHeader: '#80CBC4',
+                        softBg: '#F9FAFB'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 隱藏橫向捲軸但保持滑動功能 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 自訂選項按鈕選取效果 */
+        .option-btn.active {
+            background-color: #80CBC4;
+            color: white;
+            border-color: #80CBC4;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(128, 203, 196, 0.4);
+        }
+        .topping-btn.active {
+            background-color: #F48FB1;
+            color: white;
+            border-color: #F48FB1;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased pb-24 md:pb-12">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <!-- 可愛小白狗 SVG Logo -->
+                <div class="w-11 h-11 rounded-full bg-teal-50 border-2 border-teal-200 flex items-center justify-center overflow-hidden shadow-inner">
+                    <svg viewBox="0 0 100 100" class="w-9 h-9">
+                        <!-- 耳朵 -->
+                        <path d="M22,35 C10,20 12,55 28,50 Z" fill="#FFFFFF" stroke="#374151" stroke-width="4" stroke-linejoin="round"/>
+                        <path d="M78,35 C90,20 88,55 72,50 Z" fill="#FFFFFF" stroke="#374151" stroke-width="4" stroke-linejoin="round"/>
+                        <!-- 頭部 -->
+                        <circle cx="50" cy="52" r="28" fill="#FFFFFF" stroke="#374151" stroke-width="4"/>
+                        <!-- 眼睛 -->
+                        <circle cx="40" cy="48" r="3.5" fill="#374151"/>
+                        <circle cx="60" cy="48" r="3.5" fill="#374151"/>
+                        <!-- 腮紅 -->
+                        <ellipse cx="33" cy="55" rx="4" ry="2.5" fill="#F8BBD0"/>
+                        <ellipse cx="67" cy="55" rx="4" ry="2.5" fill="#F8BBD0"/>
+                        <!-- 鼻子與嘴巴 -->
+                        <ellipse cx="50" cy="54" rx="4" ry="3" fill="#374151"/>
+                        <path d="M44,60 Q50,65 56,60" fill="none" stroke="#374151" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg md:text-xl font-bold tracking-tight text-gray-800 flex items-center gap-2 flex-wrap">
+                        虎科大偷點喝的不揪
+                        <span class="text-xs font-medium bg-pink-100 text-pink-600 px-2 py-0.5 rounded-full">校園團購點餐</span>
+                    </h1>
+                    <p class="text-xs text-gray-500 hidden sm:block">虎尾科大專屬揪團神器・自動分帳統計・新鮮現榨好茶</p>
+                </div>
+            </div>
+
+            <!-- 搜尋、歷史訂單與購物車按鈕 -->
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <div class="relative hidden sm:block">
+                    <input type="text" id="searchInput" placeholder="搜尋飲品名稱..." 
+                        class="pl-9 pr-4 py-1.5 bg-gray-100 border border-transparent focus:bg-white focus:border-teal-400 rounded-full text-sm outline-none transition w-44 lg:w-60">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+                </div>
+                <button type="button" onclick="toggleAdminDrawer()" class="relative bg-slate-800 hover:bg-slate-900 text-white px-3 sm:px-3.5 py-2 rounded-full font-medium text-sm transition flex items-center gap-1.5 active:scale-95 shadow-xs" title="後台資料庫管理">
+                    <i class="fa-solid fa-database text-amber-400"></i>
+                    <span class="hidden lg:inline">後台資料庫</span>
+                    <span id="adminPendingBadge" class="bg-amber-500 text-slate-900 text-[11px] font-bold px-1.5 py-0.2 rounded-full hidden">0</span>
+                </button>
+                <button type="button" onclick="toggleHistoryDrawer()" class="relative bg-pink-50 hover:bg-pink-100 text-pink-600 border border-pink-200 px-3 sm:px-3.5 py-2 rounded-full font-medium text-sm transition flex items-center gap-1.5 active:scale-95" title="歷史訂單">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span class="hidden md:inline">歷史訂單</span>
+                    <span id="historyBadge" class="bg-pink-500 text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full hidden">0</span>
+                </button>
+                <button type="button" onclick="toggleCartDrawer()" class="relative bg-teal-500 hover:bg-teal-600 text-white px-3.5 sm:px-4 py-2 rounded-full font-medium text-sm shadow-md transition flex items-center gap-2 active:scale-95">
+                    <i class="fa-solid fa-bag-shopping"></i>
+                    <span class="hidden sm:inline">購物車</span>
+                    <span id="headerCartBadge" class="bg-pink-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 手機版搜尋列 -->
+        <div class="px-4 pb-2 sm:hidden">
+            <div class="relative">
+                <input type="text" id="mobileSearchInput" placeholder="想喝點什麼？搜尋飲品..." 
+                    class="w-full pl-9 pr-4 py-1.5 bg-gray-100 border border-transparent focus:bg-white focus:border-teal-400 rounded-full text-sm outline-none transition">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+            </div>
+        </div>
+
+        <!-- 分類標籤橫向捲動列 -->
+        <nav class="max-w-6xl mx-auto px-4 py-2 overflow-x-auto no-scrollbar border-t border-gray-50">
+            <div id="categoryTabs" class="flex space-x-2 whitespace-nowrap">
+                <!-- 由 JS 動態生成分類按鈕 -->
+            </div>
+        </nav>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="max-w-6xl mx-auto px-4 pt-6">
+        
+        <!-- 揪團團購橫幅與快速開啟 -->
+        <section class="mb-6 bg-gradient-to-r from-amber-50 via-pink-50 to-teal-50 rounded-2xl p-4 sm:p-5 border border-pink-200/80 shadow-sm">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-pink-500 text-white flex items-center justify-center shrink-0 text-lg shadow-xs">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base sm:text-lg font-bold text-gray-800">宿舍／系學會／實驗室 揪團模式</h2>
+                            <span id="groupStatusBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">團購已啟用</span>
+                        </div>
+                        <p id="groupBannerSubtext" class="text-xs text-gray-600 mt-0.5">點選飲品時填寫「訂購人/系級」，購物車將自動幫大家計算個人應付金額與分帳明細！</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full md:w-auto">
+                    <button type="button" onclick="openGroupSetupModal()" class="flex-1 md:flex-initial bg-white hover:bg-pink-50 text-pink-600 border border-pink-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span id="groupSetupBtnText">設定團購名稱/主揪</span>
+                    </button>
+                    <button type="button" onclick="copyGroupShareText()" class="flex-1 md:flex-initial bg-teal-500 hover:bg-teal-600 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-share-nodes"></i>
+                        <span>複製揪團文案</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 招牌推薦橫幅 -->
+        <section class="mb-8 bg-gradient-to-r from-pink-50 via-teal-50 to-amber-50 rounded-2xl p-5 border border-teal-100/80 shadow-sm relative overflow-hidden">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 relative z-10">
+                <div>
+                    <span class="inline-block bg-teal-500 text-white text-xs font-bold px-3 py-1 rounded-full mb-2">🔥 店長推薦・必喝招牌</span>
+                    <h2 class="text-xl md:text-2xl font-bold text-gray-800 mb-1">夏日常駐人氣果茶系列</h2>
+                    <p class="text-sm text-gray-600">嚴選當季鮮果搭配高山冷泡茶底，清爽解膩無負擔！</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="quickOpenDrink('蜜桃凍紅茶')" class="bg-white hover:bg-pink-50 text-gray-800 border border-pink-200 px-3.5 py-2 rounded-xl text-sm font-medium shadow-sm transition flex items-center gap-2">
+                        <span>🍑 蜜桃凍紅茶</span>
+                        <span class="text-pink-500 font-bold">$55</span>
+                    </button>
+                    <button type="button" onclick="quickOpenDrink('鮮柳橙綠')" class="bg-white hover:bg-amber-50 text-gray-800 border border-amber-200 px-3.5 py-2 rounded-xl text-sm font-medium shadow-sm transition flex items-center gap-2">
+                        <span>🍊 鮮柳橙綠</span>
+                        <span class="text-amber-600 font-bold">$65</span>
+                    </button>
+                    <button type="button" onclick="quickOpenDrink('紅心芭樂養樂多')" class="bg-white hover:bg-teal-50 text-gray-800 border border-teal-200 px-3.5 py-2 rounded-xl text-sm font-medium shadow-sm transition flex items-center gap-2">
+                        <span>🍈 紅心芭樂養樂多</span>
+                        <span class="text-teal-600 font-bold">$70</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 飲品菜單列表容器 -->
+        <div id="menuContainer" class="space-y-10">
+            <!-- 由 JS 動態渲染各分類卡片 -->
+        </div>
+
+        <!-- 菜單底部資訊說明區 -->
+        <section class="mt-12 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+            <h3 class="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-circle-info text-teal-500"></i>
+                點餐客製化說明指南
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                <div class="bg-pink-50/60 p-4 rounded-xl">
+                    <h4 class="font-bold text-pink-700 mb-2">✨ 豐富加料區 (+$10 ~ $20)</h4>
+                    <p class="text-gray-600 leading-relaxed">
+                        黑糖珍珠 (+$10)、Q彈椰果 (+$10)、嫩仙草凍 (+$10)、手作愛玉 (+$10)、寒天晶球 (+$10)、水蜜桃凍 (+$15)、爽脆蘆薈 (+$15)、芝士奶蓋 (+$20)
+                    </p>
+                </div>
+                <div class="bg-blue-50/60 p-4 rounded-xl">
+                    <h4 class="font-bold text-blue-700 mb-2">🧊 冰塊調整 (Ice Level)</h4>
+                    <p class="text-gray-600 leading-relaxed">
+                        正常冰 (100%)、少冰 (70%)、微冰 (30%)、去冰 (0%)、常溫、溫熱飲 (限可做熱飲品項)
+                    </p>
+                </div>
+                <div class="bg-green-50/60 p-4 rounded-xl">
+                    <h4 class="font-bold text-green-700 mb-2">🍯 甜度調整 (Sugar Level)</h4>
+                    <p class="text-gray-600 leading-relaxed">
+                        全糖 (10分)、少糖 (7分)、半糖 (5分)、微糖 (3分)、一分糖 (1分)、無糖 (0分)
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 手機版底部浮動購物車結帳條 -->
+    <div id="mobileBottomBar" class="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 p-3 shadow-lg md:hidden z-30 flex items-center justify-between">
+        <div>
+            <p class="text-xs text-gray-500">共 <span id="mobileTotalCount" class="font-bold text-teal-600">0</span> 杯飲品</p>
+            <p class="text-lg font-bold text-gray-800">總計 $<span id="mobileTotalPrice">0</span></p>
+        </div>
+        <button type="button" onclick="toggleCartDrawer()" class="bg-teal-500 hover:bg-teal-600 text-white px-6 py-2.5 rounded-full font-bold text-sm shadow transition">
+            查看購物車 <i class="fa-solid fa-chevron-right ml-1"></i>
+        </button>
+    </div>
+
+    <!-- 飲品客製化選擇彈窗 (Modal) -->
+    <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <!-- Modal 頂部標題區 -->
+            <div class="p-5 bg-gradient-to-r from-teal-50 to-pink-50 border-b border-gray-100 flex justify-between items-start gap-3">
+                <div class="flex items-center gap-3">
+                    <div id="modalDrinkImageWrap" class="w-16 h-16 rounded-2xl bg-white border border-teal-100 overflow-hidden shrink-0 hidden shadow-xs">
+                        <img id="modalDrinkImage" src="" alt="飲品圖片" class="w-full h-full object-cover">
+                    </div>
+                    <div>
+                        <span id="modalCategoryTag" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-700">分類</span>
+                        <h3 id="modalDrinkName" class="text-xl font-bold text-gray-800 mt-1">飲品名稱</h3>
+                        <p id="modalDrinkDesc" class="text-xs text-gray-500 mt-0.5">飲品簡介說明</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCustomModal()" class="w-8 h-8 rounded-full bg-white/80 hover:bg-white text-gray-500 flex items-center justify-center shadow-xs transition shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Modal 捲動選項內容區 -->
+            <div class="p-5 overflow-y-auto space-y-5 flex-1">
+                <!-- 團購訂購人姓名 -->
+                <div class="bg-amber-50/80 p-3.5 rounded-2xl border border-amber-200/70">
+                    <label class="block text-sm font-bold text-amber-900 mb-1.5 flex items-center justify-between">
+                        <span><i class="fa-solid fa-user-tag text-amber-600 mr-1"></i> 誰要喝這杯？(團購分帳用) <span class="text-pink-500">*</span></span>
+                        <span class="text-[11px] font-normal text-amber-700">自動記憶姓名</span>
+                    </label>
+                    <input type="text" id="buyerMemberName" placeholder="例如：資工三甲 王小明 / 宿舍302阿豪" 
+                        class="w-full px-3.5 py-2 bg-white border border-amber-200 rounded-xl text-sm focus:border-teal-400 outline-none">
+                    <!-- 快速選擇已參與團購的成員標籤 -->
+                    <div id="recentMembersChips" class="flex flex-wrap gap-1.5 mt-2"></div>
+                </div>
+
+                <!-- 杯量選擇 -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">1. 選擇杯量 <span class="text-pink-500">*</span></label>
+                    <div id="sizeOptions" class="grid grid-cols-2 gap-2.5">
+                        <!-- 動態生成 M / L 杯 -->
+                    </div>
+                </div>
+
+                <!-- 甜度選擇 -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">2. 甜度調整 <span class="text-pink-500">*</span></label>
+                    <div id="sugarOptions" class="grid grid-cols-3 gap-2">
+                        <!-- 動態生成甜度 -->
+                    </div>
+                </div>
+
+                <!-- 冰塊選擇 -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-2">3. 冰塊/溫度 <span class="text-pink-500">*</span></label>
+                    <div id="iceOptions" class="grid grid-cols-3 gap-2">
+                        <!-- 動態生成冰塊 -->
+                    </div>
+                </div>
+
+                <!-- 加料選擇 (可複選) -->
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-sm font-bold text-gray-700">4. 口感加料 <span class="text-xs font-normal text-gray-400">(可複選)</span></label>
+                    </div>
+                    <div id="toppingOptions" class="grid grid-cols-2 gap-2">
+                        <!-- 動態生成加料 -->
+                    </div>
+                </div>
+
+                <!-- 備註 -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">5. 客製備註</label>
+                    <input type="text" id="drinkNote" placeholder="例如：吸管要粗的、分開裝..." 
+                        class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-teal-400 outline-none">
+                </div>
+            </div>
+
+            <!-- Modal 底部數量與加入購物車 -->
+            <div class="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-4">
+                <div class="flex items-center bg-white border border-gray-200 rounded-full px-2 py-1">
+                    <button type="button" onclick="changeModalQty(-1)" class="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-600 font-bold transition">-</button>
+                    <span id="modalQty" class="w-8 text-center font-bold text-gray-800">1</span>
+                    <button type="button" onclick="changeModalQty(1)" class="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-600 font-bold transition">+</button>
+                </div>
+                <button type="button" onclick="addToCart()" class="flex-1 bg-teal-500 hover:bg-teal-600 text-white py-3 px-5 rounded-full font-bold text-sm shadow-md transition flex items-center justify-center gap-2 active:scale-95">
+                    <span>加入購物車</span>
+                    <span>•</span>
+                    <span>$<span id="modalTotalPrice">0</span></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 側邊購物車抽屜 (Drawer) -->
+    <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+        <!-- 背景遮罩 -->
+        <div onclick="toggleCartDrawer()" class="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"></div>
+        
+        <!-- 抽屜主體 -->
+        <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col">
+            <div class="p-5 bg-teal-500 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-bag-shopping text-lg"></i>
+                    <h3 class="text-lg font-bold">您的點餐明細</h3>
+                </div>
+                <button type="button" onclick="toggleCartDrawer()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 購物車清單 -->
+            <div id="cartItemsList" class="flex-1 overflow-y-auto p-5 space-y-4">
+                <!-- 由 JS 動態生成購物車項目 (支援依成員分組檢視) -->
+            </div>
+
+            <!-- 訂購人資訊與結帳區 -->
+            <div class="p-5 bg-gray-50 border-t border-gray-200 space-y-3">
+                <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-gray-200">
+                    <span class="text-xs font-bold text-gray-600"><i class="fa-solid fa-people-group text-teal-500 mr-1"></i>檢視模式：</span>
+                    <div class="flex gap-1.5">
+                        <button type="button" id="viewModeGroupBtn" onclick="setCartViewMode('group')" class="text-xs px-2.5 py-1 rounded-lg font-bold bg-teal-500 text-white transition">依成員分帳</button>
+                        <button type="button" id="viewModeListBtn" onclick="setCartViewMode('list')" class="text-xs px-2.5 py-1 rounded-lg font-bold bg-gray-100 text-gray-600 transition">逐杯明細</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-xs font-bold text-gray-600">取餐方式</label>
+                        <select id="orderType" class="w-full mt-1 px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-teal-400">
+                            <option value="門市自取">門市自取 (約15分)</option>
+                            <option value="外送虎科大校門口">外送虎科大校門口</option>
+                            <option value="外送學生宿舍區">外送學生宿舍區</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-600">團購主揪人 *</label>
+                        <input type="text" id="customerName" placeholder="例如：機械二甲 陳同學" class="w-full mt-1 px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-teal-400">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-600">主揪聯絡電話 *</label>
+                    <input type="tel" id="customerPhone" placeholder="請輸入手機號碼" class="w-full mt-1 px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-teal-400">
+                </div>
+
+                <div class="pt-2 border-t border-gray-200 flex justify-between items-center">
+                    <span class="text-sm text-gray-600">總計金額 (<span id="drawerTotalCount">0</span> 杯 / <span id="drawerMemberCount">0</span> 人)</span>
+                    <span class="text-2xl font-bold text-pink-600">$<span id="drawerTotalPrice">0</span></span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="copySplitBillSummary()" class="col-span-1 bg-amber-500 hover:bg-amber-600 text-white py-3.5 rounded-full font-bold text-xs shadow transition flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-receipt"></i>
+                        <span>複製分帳</span>
+                    </button>
+                    <button type="button" onclick="submitOrder()" class="col-span-2 bg-pink-500 hover:bg-pink-600 text-white py-3.5 rounded-full font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 active:scale-98">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>送出團購訂單</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 團購設定 Modal -->
+    <div id="groupSetupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+                <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-bullhorn text-pink-500 mr-1.5"></i>設定虎科大團購資訊</h3>
+                <button type="button" onclick="closeGroupSetupModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">團購名稱 / 目的</label>
+                    <input type="text" id="groupTitleInput" placeholder="例如：週三下午茶偷點團、實驗室慶生團" class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-400">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">截止收單時間</label>
+                    <input type="text" id="groupDeadlineInput" placeholder="例如：今天 15:30 準時收單" class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-400">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">主揪人稱呼</label>
+                    <input type="text" id="groupHostInput" placeholder="例如：電機三乙 阿哲" class="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:border-teal-400">
+                </div>
+            </div>
+            <button type="button" onclick="saveGroupSetup()" class="w-full bg-teal-500 hover:bg-teal-600 text-white py-3 rounded-full font-bold text-sm shadow transition">
+                儲存團購設定
+            </button>
+        </div>
+    </div>
+
+    <!-- 訂單成功提示彈窗 -->
+    <div id="orderSuccessModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div class="w-16 h-16 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-1">訂單已成功送出！</h3>
+            <p class="text-sm text-gray-500 mb-4">門市正在為您新鮮現做美味飲品</p>
+            <div id="orderSummaryReceipt" class="bg-gray-50 rounded-2xl p-4 text-left text-xs text-gray-600 space-y-1.5 mb-5 border border-gray-100">
+                <!-- 動態顯示訂單編號與摘要 -->
+            </div>
+            <button type="button" onclick="closeSuccessModal()" class="w-full bg-teal-500 hover:bg-teal-600 text-white py-3 rounded-full font-bold text-sm shadow transition">
+                完成並繼續瀏覽
+            </button>
+        </div>
+    </div>
+
+    <!-- 歷史訂單抽屜 (History Drawer) -->
+    <div id="historyDrawer" class="fixed inset-0 z-50 hidden">
+        <!-- 背景遮罩 -->
+        <div onclick="toggleHistoryDrawer()" class="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"></div>
+        
+        <!-- 抽屜主體 -->
+        <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col">
+            <div class="p-5 bg-pink-500 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+                    <h3 class="text-lg font-bold">歷史訂單紀錄</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="clearOrderHistory()" id="clearHistoryBtn" class="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-full transition hidden">
+                        清空紀錄
+                    </button>
+                    <button type="button" onclick="toggleHistoryDrawer()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 歷史訂單列表 -->
+            <div id="historyItemsList" class="flex-1 overflow-y-auto p-5 space-y-4 bg-gray-50/50">
+                <!-- 由 JS 動態渲染歷史訂單 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 後台 Sandbox 資料庫管理看板 (Admin Database Drawer) -->
+    <div id="adminDrawer" class="fixed inset-0 z-50 hidden">
+        <!-- 背景遮罩 -->
+        <div onclick="toggleAdminDrawer()" class="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity"></div>
+        
+        <!-- 後台抽屜主體 -->
+        <div class="absolute right-0 top-0 bottom-0 w-full max-w-2xl bg-slate-50 shadow-2xl flex flex-col">
+            <!-- 頂部標題列 -->
+            <div class="p-5 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-400 flex items-center justify-center">
+                        <i class="fa-solid fa-server"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                            Sandbox 訂單資料庫後台
+                            <span id="dbEngineBadge" class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full font-mono">IndexedDB Ready</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">瀏覽器沙盒獨立儲存引擎・支援狀態管理與 JSON 匯出匯入</p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleAdminDrawer()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 數據統計與資料庫工具列 -->
+            <div class="p-4 bg-white border-b border-slate-200 space-y-3">
+                <div class="grid grid-cols-3 gap-2.5 text-center">
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                        <p class="text-[11px] text-slate-500">總訂單筆數</p>
+                        <p id="statTotalOrders" class="text-lg font-bold text-slate-800">0</p>
+                    </div>
+                    <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-100">
+                        <p class="text-[11px] text-amber-700">製作中 / 待處理</p>
+                        <p id="statPendingOrders" class="text-lg font-bold text-amber-600">0</p>
+                    </div>
+                    <div class="bg-teal-50 p-2.5 rounded-xl border border-teal-100">
+                        <p class="text-[11px] text-teal-700">累計團購營業額</p>
+                        <p class="text-lg font-bold text-teal-600">$<span id="statTotalRevenue">0</span></p>
+                    </div>
+                </div>
+
+                <!-- 資料庫備份、還原與篩選操作 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="setAdminFilter('ALL')" id="filterAllBtn" class="text-xs px-2.5 py-1.5 rounded-lg font-bold bg-slate-800 text-white transition">全部訂單</button>
+                        <button type="button" onclick="setAdminFilter('製作中')" id="filterPendingBtn" class="text-xs px-2.5 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">製作中</button>
+                        <button type="button" onclick="setAdminFilter('已完成')" id="filterDoneBtn" class="text-xs px-2.5 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">已完成</button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="openImageManagerModal()" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+                            <i class="fa-solid fa-image"></i> 飲品圖片管理
+                        </button>
+                        <button type="button" onclick="exportSandboxDB()" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1">
+                            <i class="fa-solid fa-download"></i> 匯出 JSON
+                        </button>
+                        <label class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-upload"></i> 匯入還原
+                            <input type="file" id="importDbFile" accept=".json" class="hidden" onchange="importSandboxDB(event)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 後台資料庫訂單明細列表 -->
+            <!-- 後台資料庫訂單明細列表 -->
+            <div id="adminOrderList" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
+                <!-- 由 JS 動態渲染 Sandbox 資料庫訂單 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 飲品圖片上傳與對應管理 Modal -->
+    <div id="imageManagerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="p-5 bg-slate-800 text-white flex justify-between items-center">
+                <div>
+                    <h3 class="text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-images text-amber-400"></i>飲品圖片上傳與對應管理</h3>
+                    <p class="text-xs text-slate-300 mt-0.5">上傳照片或更換各品項顯示圖片（自動儲存於瀏覽器 Sandbox）</p>
+                </div>
+                <button type="button" onclick="closeImageManagerModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="imageManagerList" class="p-5 overflow-y-auto space-y-3 flex-1 bg-slate-50">
+                <!-- 動態生成各飲品圖片管理列 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂提示訊息 Toast (取代 alert) -->
+    <div id="toastMessage" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-gray-800/90 text-white px-5 py-2.5 rounded-full text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+        提示訊息
+    </div>
+
+    <script>
+        // ================= Sandbox 資料庫引擎 (IndexedDB + LocalStorage 雙層持久化) =================
+        const SandboxDB = {
+            dbName: "NFU_DrinkOrder_SandboxDB",
+            dbVersion: 1,
+            storeName: "orders",
+            db: null,
+
+            // 初始化 IndexedDB 沙盒資料庫
+            async init() {
+                return new Promise((resolve) => {
+                    if (!window.indexedDB) {
+                        console.warn("瀏覽器不支援 IndexedDB，降級使用 LocalStorage Sandbox");
+                        document.getElementById("dbEngineBadge").textContent = "LocalStorage Sandbox";
+                        resolve(false);
+                        return;
+                    }
+                    try {
+                        const request = indexedDB.open(this.dbName, this.dbVersion);
+                        request.onupgradeneeded = (event) => {
+                            const db = event.target.result;
+                            if (!db.objectStoreNames.contains(this.storeName)) {
+                                const store = db.createObjectStore(this.storeName, { keyPath: "orderNumber" });
+                                store.createIndex("timestamp", "timestamp", { unique: false });
+                                store.createIndex("status", "status", { unique: false });
+                            }
+                        };
+                        request.onsuccess = (event) => {
+                            this.db = event.target.result;
+                            document.getElementById("dbEngineBadge").textContent = "IndexedDB Sandbox";
+                            resolve(true);
+                        };
+                        request.onerror = () => {
+                            document.getElementById("dbEngineBadge").textContent = "LocalStorage Fallback";
+                            resolve(false);
+                        };
+                    } catch (err) {
+                        document.getElementById("dbEngineBadge").textContent = "Memory/LS Sandbox";
+                        resolve(false);
+                    }
+                });
+            },
+
+            // 讀取所有訂單 (優先從 IndexedDB，若無則同步 LocalStorage 舊資料)
+            async getAllOrders() {
+                const lsData = JSON.parse(localStorage.getItem("fruitTeaOrderHistory") || "[]");
+                if (!this.db) return lsData;
+
+                return new Promise((resolve) => {
+                    try {
+                        const tx = this.db.transaction(this.storeName, "readonly");
+                        const store = tx.objectStore(this.storeName);
+                        const req = store.getAll();
+                        req.onsuccess = async () => {
+                            let records = req.result || [];
+                            // 若 IndexedDB 為空但 LocalStorage 有舊紀錄，自動遷移寫入 Sandbox DB
+                            if (records.length === 0 && lsData.length > 0) {
+                                for (const item of lsData) {
+                                    if (!item.status) item.status = "製作中";
+                                    await this.saveOrder(item, false);
+                                }
+                                records = lsData;
+                            }
+                            // 依照建立時間或陣列順序由新到舊排序
+                            records.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                            resolve(records);
+                        };
+                        req.onerror = () => resolve(lsData);
+                    } catch (e) {
+                        resolve(lsData);
+                    }
+                });
+            },
+
+            // 新增或更新單筆訂單
+            async saveOrder(orderRecord, syncLS = true) {
+                if (!orderRecord.status) orderRecord.status = "製作中";
+                if (!orderRecord.createdAt) orderRecord.createdAt = Date.now();
+
+                if (this.db) {
+                    await new Promise((resolve) => {
+                        try {
+                            const tx = this.db.transaction(this.storeName, "readwrite");
+                            const store = tx.objectStore(this.storeName);
+                            store.put(orderRecord);
+                            tx.oncomplete = () => resolve(true);
+                            tx.onerror = () => resolve(false);
+                        } catch (e) {
+                            resolve(false);
+                        }
+                    });
+                }
+                if (syncLS) {
+                    const idx = orderHistory.findIndex(o => o.orderNumber === orderRecord.orderNumber);
+                    if (idx > -1) orderHistory[idx] = orderRecord;
+                    else orderHistory.unshift(orderRecord);
+                    localStorage.setItem("fruitTeaOrderHistory", JSON.stringify(orderHistory));
+                }
+            },
+
+            // 刪除單筆訂單
+            async deleteOrder(orderNumber) {
+                if (this.db) {
+                    await new Promise((resolve) => {
+                        try {
+                            const tx = this.db.transaction(this.storeName, "readwrite");
+                            tx.objectStore(this.storeName).delete(orderNumber);
+                            tx.oncomplete = () => resolve(true);
+                            tx.onerror = () => resolve(false);
+                        } catch (e) {
+                            resolve(false);
+                        }
+                    });
+                }
+                orderHistory = orderHistory.filter(o => o.orderNumber !== orderNumber);
+                localStorage.setItem("fruitTeaOrderHistory", JSON.stringify(orderHistory));
+            },
+
+            // 清空整個資料庫
+            async clearAll() {
+                if (this.db) {
+                    await new Promise((resolve) => {
+                        try {
+                            const tx = this.db.transaction(this.storeName, "readwrite");
+                            tx.objectStore(this.storeName).clear();
+                            tx.oncomplete = () => resolve(true);
+                            tx.onerror = () => resolve(false);
+                        } catch (e) {
+                            resolve(false);
+                        }
+                    });
+                }
+                orderHistory = [];
+                localStorage.removeItem("fruitTeaOrderHistory");
+            }
+        };
+
+        // ================= 完整菜單資料庫 =================
+        const menuData = [
+            {
+                category: "招牌鮮果茶",
+                tagColor: "bg-pink-100 text-pink-700",
+                headerBg: "bg-pastelPink/40",
+                items: [
+                    { id: "f1", name: "蜜桃凍紅茶", priceM: 45, priceL: 55, hotAvailable: false, badge: "人氣TOP1", desc: "清香紅茶搭配手作水蜜桃果凍，滑順爽口" },
+                    { id: "f2", name: "鮮柳橙綠", priceM: 55, priceL: 65, hotAvailable: false, badge: "招牌", desc: "新鮮台灣柳橙現榨原汁融合茉莉綠茶" },
+                    { id: "f3", name: "紅心芭樂養樂多", priceM: 60, priceL: 70, hotAvailable: false, badge: "推薦", image: "https://raw.githubusercontent.com/caiyoujun6-glitch/six/refs/heads/main/ppp.jfif", fallbackIcon: "🍈", desc: "濃郁紅心芭樂果泥加上整瓶養樂多" },
+                    { id: "f4", name: "滿杯水果茶", priceM: 60, priceL: 70, hotAvailable: false, badge: "豐富果粒", image: "https://raw.githubusercontent.com/caiyoujun6-glitch/six/refs/heads/main/fruittea.jfif", fallbackIcon: "🍹", desc: "百香、鳳梨、蘋果、柳橙多重鮮果一次滿足" },
+                    { id: "f5", name: "百香雙響炮", priceM: 50, priceL: 60, hotAvailable: false, badge: "", desc: "酸甜百香果搭配Q彈珍珠與椰果" },
+                    { id: "f6", name: "翡翠檸檬綠", priceM: 45, priceL: 55, hotAvailable: false, badge: "", desc: "屏東九如新鮮檸檬與清香綠茶黃金比例" }
+                ]
+            },
+            {
+                category: "嚴選原茶系列",
+                tagColor: "bg-green-100 text-green-700",
+                headerBg: "bg-pastelGreen/40",
+                items: [
+                    { id: "t1", name: "茉莉綠茶", priceM: 30, priceL: 35, hotAvailable: true, badge: "", image: "https://raw.githubusercontent.com/caiyoujun6-glitch/six/refs/heads/main/green.jfif", fallbackIcon: "🍵", desc: "淡雅茉莉花香，茶湯清澈回甘" },
+                    { id: "t2", name: "錫蘭紅茶", priceM: 30, priceL: 35, hotAvailable: true, badge: "", image: "https://raw.githubusercontent.com/caiyoujun6-glitch/six/refs/heads/main/black.jfif", fallbackIcon: "🫖", desc: "經典斯里蘭卡紅茶，醇厚不澀口" },
+                    { id: "t3", name: "四季春青茶", priceM: 30, priceL: 35, hotAvailable: true, badge: "無糖推薦", desc: "台灣南投高山茶區，自帶天然花果清香" },
+                    { id: "t4", name: "金萱烏龍", priceM: 35, priceL: 40, hotAvailable: true, badge: "", desc: "獨特淡雅奶香尾韻，溫潤順口" },
+                    { id: "t5", name: "古早味冬瓜茶", priceM: 30, priceL: 35, hotAvailable: false, badge: "", desc: "傳統古法熬煮冬瓜磚，甜度固定" }
+                ]
+            },
+            {
+                category: "醇香奶茶 / 拿鐵",
+                tagColor: "bg-blue-100 text-blue-700",
+                headerBg: "bg-pastelBlue/40",
+                items: [
+                    { id: "m1", name: "招牌珍珠奶茶", priceM: 45, priceL: 55, hotAvailable: true, badge: "經典", image: "https://raw.githubusercontent.com/caiyoujun6-glitch/six/refs/heads/main/bubble.jfif", fallbackIcon: "🧋", desc: "每日現煮黑糖蜜珍珠搭配香濃奶茶" },
+                    { id: "m2", name: "紅茶拿鐵", priceM: 50, priceL: 60, hotAvailable: true, badge: "鮮奶", image: "https://raw.githubusercontent.com/caiyoujun6-glitch/six/refs/heads/main/blackmilk.jfif", fallbackIcon: "🥛", desc: "使用100%台灣在地優質鮮乳調製" },
+                    { id: "m3", name: "四季春拿鐵", priceM: 50, priceL: 60, hotAvailable: true, badge: "", desc: "清香青茶與香醇鮮奶的完美結合" },
+                    { id: "m4", name: "黑糖珍珠鮮奶", priceM: 60, priceL: 70, hotAvailable: true, badge: "濃郁", desc: "手炒黑糖掛壁，無加茶純鮮奶調製" },
+                    { id: "m5", name: "仙草凍奶茶", priceM: 45, priceL: 55, hotAvailable: false, badge: "", desc: "滑嫩古早味仙草凍，消暑又飽足" },
+                    { id: "m6", name: "芋頭鮮奶露", priceM: 65, priceL: 75, hotAvailable: true, badge: "大甲芋頭", desc: "綿密大甲芋泥與香醇鮮奶，喝得到芋頭顆粒" }
+                ]
+            },
+            {
+                category: "芝士奶蓋特調",
+                tagColor: "bg-amber-100 text-amber-800",
+                headerBg: "bg-amber-100/50",
+                items: [
+                    { id: "c1", name: "芝士奶蓋綠茶", priceM: 50, priceL: 60, hotAvailable: false, badge: "鹹甜綿密", desc: "紐西蘭奶油起司打發，微鹹奶香襯托茶韻" },
+                    { id: "c2", name: "芝士奶蓋四季春", priceM: 50, priceL: 60, hotAvailable: false, badge: "", desc: "清爽青茶覆蓋厚厚一層綿密海鹽奶蓋" },
+                    { id: "c3", name: "芝士莓莓果茶", priceM: 70, priceL: 80, hotAvailable: false, badge: "季節限定", desc: "酸甜草莓冰沙搭配濃郁芝士奶蓋" },
+                    { id: "c4", name: "芝士蜜桃烏龍", priceM: 65, priceL: 75, hotAvailable: false, badge: "", desc: "白桃烏龍茶底與芝士奶蓋的浪漫邂逅" }
+                ]
+            },
+            {
+                category: "冬季限定熱飲",
+                tagColor: "bg-rose-100 text-rose-700",
+                headerBg: "bg-rose-100/50",
+                items: [
+                    { id: "h1", name: "黑糖老薑母茶", priceM: 45, priceL: 55, hotAvailable: true, hotOnly: true, badge: "暖心推薦", desc: "嚴選老薑熬煮，驅寒暖胃首選" },
+                    { id: "h2", name: "桂圓紅棗茶", priceM: 50, priceL: 60, hotAvailable: true, hotOnly: true, badge: "養生", desc: "飽滿桂圓肉與紅棗慢火熬製，天然甘甜" },
+                    { id: "h3", name: "紫米紅豆鮮奶", priceM: 60, priceL: 70, hotAvailable: true, hotOnly: true, badge: "飽足感", desc: "軟糯紫米與綿密紅豆融入溫熱鮮奶" }
+                ]
+            }
+        ];
+
+        // 加料選項資料庫
+        const toppingsList = [
+            { id: "top1", name: "黑糖珍珠", price: 10 },
+            { id: "top2", name: "Q彈椰果", price: 10 },
+            { id: "top3", name: "嫩仙草凍", price: 10 },
+            { id: "top4", name: "手作愛玉", price: 10 },
+            { id: "top5", name: "寒天晶球", price: 10 },
+            { id: "top6", name: "水蜜桃凍", price: 15 },
+            { id: "top7", name: "爽脆蘆薈", price: 15 },
+            { id: "top8", name: "芝士奶蓋", price: 20 }
+        ];
+
+        const sugarLevels = ["全糖(10分)", "少糖(7分)", "半糖(5分)", "微糖(3分)", "一分糖(1分)", "無糖(0分)"];
+        const iceLevelsCold = ["正常冰", "少冰", "微冰", "去冰", "常溫"];
+        const iceLevelsHot = ["溫熱飲", "熱飲"];
+
+        // 應用程式狀態
+        let activeCategory = "全部";
+        let searchQuery = "";
+        let cart = [];
+        let cartViewMode = "group"; // 'group' 依成員分帳 | 'list' 逐杯明細
+        let adminFilterStatus = "ALL"; // 'ALL' | '製作中' | '已完成'
+        let lastMemberName = localStorage.getItem("nfuLastMemberName") || "";
+        let groupInfo = JSON.parse(localStorage.getItem("nfuGroupInfo") || '{"title":"虎科大偷點喝的不揪團","deadline":"下午 16:00 準時收單","host":""}');
+        let customDrinkImages = JSON.parse(localStorage.getItem("nfuCustomDrinkImages") || "{}");
+        let orderHistory = [];
+        let currentModalDrink = null;
+        let modalSelection = {
+            size: "L",
+            sugar: "微糖(3分)",
+            ice: "少冰",
+            toppings: [],
+            qty: 1
+        };
+
+        // 取得飲品對應圖片路徑 (優先使用後台自訂上傳圖片，其次為預設對應圖片 bubble.jfif / green.jfif / black.jfif)
+        function getDrinkImageUrl(item) {
+            if (customDrinkImages[item.id]) {
+                return customDrinkImages[item.id];
+            }
+            return item.image || "";
+        }
+
+        // ================= 初始化頁面 =================
+        document.addEventListener("DOMContentLoaded", async () => {
+            renderCategoryTabs();
+            renderMenu();
+            updateGroupBannerUI();
+            updateCartUI();
+
+            // 啟動 Sandbox 資料庫並載入資料
+            await SandboxDB.init();
+            orderHistory = await SandboxDB.getAllOrders();
+            updateHistoryUI();
+            updateAdminUI();
+
+            // 綁定搜尋事件
+            document.getElementById("searchInput").addEventListener("input", (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                document.getElementById("mobileSearchInput").value = e.target.value;
+                renderMenu();
+            });
+
+            document.getElementById("mobileSearchInput").addEventListener("input", (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                document.getElementById("searchInput").value = e.target.value;
+                renderMenu();
+            });
+        });
+
+        // ================= 分類標籤渲染 =================
+        function renderCategoryTabs() {
+            const categories = ["全部", ...menuData.map(c => c.category)];
+            const container = document.getElementById("categoryTabs");
+            container.innerHTML = "";
+
+            categories.forEach(cat => {
+                const isActive = cat === activeCategory;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = cat;
+                btn.className = `px-4 py-1.5 rounded-full text-sm font-medium transition ${
+                    isActive 
+                        ? "bg-teal-500 text-white shadow-sm" 
+                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                }`;
+                btn.addEventListener("click", () => {
+                    activeCategory = cat;
+                    renderCategoryTabs();
+                    renderMenu();
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        // ================= 菜單列表渲染 =================
+        function renderMenu() {
+            const container = document.getElementById("menuContainer");
+            container.innerHTML = "";
+            let hasResults = false;
+
+            menuData.forEach(group => {
+                if (activeCategory !== "全部" && group.category !== activeCategory) return;
+
+                const filteredItems = group.items.filter(item => 
+                    item.name.toLowerCase().includes(searchQuery) || 
+                    item.desc.toLowerCase().includes(searchQuery)
+                );
+
+                if (filteredItems.length === 0) return;
+                hasResults = true;
+
+                const section = document.createElement("section");
+                section.className = "bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-gray-100";
+
+                const headerHtml = `
+                    <div class="flex items-center justify-between mb-5 pb-3 border-b border-gray-100">
+                        <div class="flex items-center gap-2.5">
+                            <span class="px-3.5 py-1 rounded-full text-sm font-bold ${group.tagColor}">
+                                ${group.category}
+                            </span>
+                            <span class="text-xs text-gray-400">共 ${filteredItems.length} 款</span>
+                        </div>
+                        <div class="text-xs text-gray-400 font-medium hidden sm:flex gap-6 pr-2">
+                            <span>中杯 (M)</span>
+                            <span>大杯 (L)</span>
+                        </div>
+                    </div>
+                `;
+
+                const grid = document.createElement("div");
+                grid.className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4";
+
+                filteredItems.forEach(item => {
+                    const card = document.createElement("div");
+                    card.className = "group border border-gray-100 hover:border-teal-300 bg-gray-50/40 hover:bg-white rounded-2xl p-4 transition-all duration-200 flex flex-col justify-between cursor-pointer hover:shadow-md";
+                    card.addEventListener("click", () => openCustomModal(item.id));
+
+                    const imgUrl = getDrinkImageUrl(item);
+                    const placeholderText = encodeURIComponent(item.name);
+                    const fallbackUrl = `https://placehold.co/300x300/E0F2F1/0F766E?text=${placeholderText}`;
+
+                    const imageSectionHtml = imgUrl ? `
+                        <div class="w-full h-40 mb-3 rounded-xl overflow-hidden bg-teal-50/50 border border-gray-100 relative">
+                            <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.name)}" 
+                                onerror="this.onerror=null;this.src='${fallbackUrl}';"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            ${item.badge ? `<span class="absolute top-2 right-2 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pink-500 text-white shadow-xs">${item.badge}</span>` : ''}
+                        </div>
+                    ` : '';
+
+                    card.innerHTML = `
+                        <div>
+                            ${imageSectionHtml}
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-bold text-gray-800 text-base group-hover:text-teal-600 transition">
+                                    ${item.name}
+                                    ${item.hotAvailable ? '<i class="fa-solid fa-mug-hot text-rose-400 text-xs ml-1" title="可做熱飲"></i>' : ''}
+                                </h3>
+                                ${(!imgUrl && item.badge) ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-md bg-pink-100 text-pink-600">${item.badge}</span>` : ''}
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1.5 line-clamp-2 leading-relaxed">${item.desc}</p>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
+                            <div class="flex items-center gap-3 text-sm">
+                                <span class="text-gray-500"><span class="text-xs">M</span> <strong class="text-gray-800">$${item.priceM}</strong></span>
+                                <span class="text-gray-300">|</span>
+                                <span class="text-teal-600"><span class="text-xs">L</span> <strong class="text-teal-700 text-base">$${item.priceL}</strong></span>
+                            </div>
+                            <button type="button" class="w-8 h-8 rounded-full bg-teal-500 group-hover:bg-teal-600 text-white flex items-center justify-center shadow-xs transition">
+                                <i class="fa-solid fa-plus text-xs"></i>
+                            </button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+
+                section.innerHTML = headerHtml;
+                section.appendChild(grid);
+                container.appendChild(section);
+            });
+
+            if (!hasResults) {
+                container.innerHTML = `
+                    <div class="text-center py-16 bg-white rounded-3xl border border-gray-100">
+                        <i class="fa-solid fa-mug-saucer text-4xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-500 font-medium">找不到符合「${escapeHtml(searchQuery)}」的飲品</p>
+                        <button type="button" onclick="resetFilters()" class="mt-3 text-sm text-teal-600 font-bold hover:underline">查看全部飲品</button>
+                    </div>
+                `;
+            }
+        }
+
+        function resetFilters() {
+            activeCategory = "全部";
+            searchQuery = "";
+            document.getElementById("searchInput").value = "";
+            document.getElementById("mobileSearchInput").value = "";
+            renderCategoryTabs();
+            renderMenu();
+        }
+
+        // ================= 客製化視窗操作 =================
+        function quickOpenDrink(drinkName) {
+            for (const group of menuData) {
+                const found = group.items.find(i => i.name === drinkName);
+                if (found) {
+                    openCustomModal(found.id);
+                    return;
+                }
+            }
+        }
+
+        function openCustomModal(drinkId) {
+            let foundDrink = null;
+            let foundCategory = "";
+
+            for (const group of menuData) {
+                const item = group.items.find(i => i.id === drinkId);
+                if (item) {
+                    foundDrink = item;
+                    foundCategory = group.category;
+                    break;
+                }
+            }
+            if (!foundDrink) return;
+
+            currentModalDrink = foundDrink;
+            modalSelection = {
+                size: "L",
+                sugar: foundDrink.name === "古早味冬瓜茶" ? "固定甜度" : "微糖(3分)",
+                ice: foundDrink.hotOnly ? "溫熱飲" : "少冰",
+                toppings: [],
+                qty: 1
+            };
+
+            document.getElementById("modalCategoryTag").textContent = foundCategory;
+            document.getElementById("modalDrinkName").textContent = foundDrink.name;
+            document.getElementById("modalDrinkDesc").textContent = foundDrink.desc;
+
+            const imgWrap = document.getElementById("modalDrinkImageWrap");
+            const imgEl = document.getElementById("modalDrinkImage");
+            const imgUrl = getDrinkImageUrl(foundDrink);
+            if (imgUrl) {
+                imgEl.src = imgUrl;
+                imgEl.onerror = () => {
+                    imgEl.onerror = null;
+                    imgEl.src = `https://placehold.co/150x150/E0F2F1/0F766E?text=${encodeURIComponent(foundDrink.name)}`;
+                };
+                imgWrap.classList.remove("hidden");
+            } else {
+                imgWrap.classList.add("hidden");
+            }
+
+            document.getElementById("drinkNote").value = "";
+            document.getElementById("buyerMemberName").value = lastMemberName;
+            renderRecentMemberChips();
+
+            renderModalOptions();
+            updateModalPrice();
+
+            const modal = document.getElementById("customModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function renderRecentMemberChips() {
+            const container = document.getElementById("recentMembersChips");
+            const uniqueMembers = [...new Set(cart.map(item => item.memberName).filter(Boolean))];
+            if (uniqueMembers.length === 0) {
+                container.innerHTML = "";
+                return;
+            }
+            container.innerHTML = `<span class="text-[11px] text-gray-500 self-center">快速填入：</span>`;
+            uniqueMembers.forEach(name => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "text-[11px] bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full transition";
+                btn.textContent = name;
+                btn.addEventListener("click", () => {
+                    document.getElementById("buyerMemberName").value = name;
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        function closeCustomModal() {
+            const modal = document.getElementById("customModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function renderModalOptions() {
+            // 1. 杯量
+            const sizeContainer = document.getElementById("sizeOptions");
+            sizeContainer.innerHTML = "";
+            [
+                { code: "M", label: `中杯 (M) $${currentModalDrink.priceM}` },
+                { code: "L", label: `大杯 (L) $${currentModalDrink.priceL}` }
+            ].forEach(opt => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = opt.label;
+                btn.className = `option-btn py-2.5 px-3 rounded-xl border border-gray-200 text-sm transition ${modalSelection.size === opt.code ? 'active' : 'bg-white text-gray-700 hover:bg-gray-50'}`;
+                btn.addEventListener("click", () => {
+                    modalSelection.size = opt.code;
+                    renderModalOptions();
+                    updateModalPrice();
+                });
+                sizeContainer.appendChild(btn);
+            });
+
+            // 2. 甜度
+            const sugarContainer = document.getElementById("sugarOptions");
+            sugarContainer.innerHTML = "";
+            const availableSugars = currentModalDrink.name === "古早味冬瓜茶" ? ["固定甜度"] : sugarLevels;
+            availableSugars.forEach(s => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = s;
+                btn.className = `option-btn py-2 px-2 rounded-xl border border-gray-200 text-xs transition ${modalSelection.sugar === s ? 'active' : 'bg-white text-gray-700 hover:bg-gray-50'}`;
+                btn.addEventListener("click", () => {
+                    modalSelection.sugar = s;
+                    renderModalOptions();
+                });
+                sugarContainer.appendChild(btn);
+            });
+
+            // 3. 冰塊
+            const iceContainer = document.getElementById("iceOptions");
+            iceContainer.innerHTML = "";
+            let availableIce = [];
+            if (currentModalDrink.hotOnly) {
+                availableIce = iceLevelsHot;
+            } else if (currentModalDrink.hotAvailable) {
+                availableIce = [...iceLevelsCold, ...iceLevelsHot];
+            } else {
+                availableIce = iceLevelsCold;
+            }
+
+            availableIce.forEach(ice => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = ice;
+                btn.className = `option-btn py-2 px-2 rounded-xl border border-gray-200 text-xs transition ${modalSelection.ice === ice ? 'active' : 'bg-white text-gray-700 hover:bg-gray-50'}`;
+                btn.addEventListener("click", () => {
+                    modalSelection.ice = ice;
+                    renderModalOptions();
+                });
+                iceContainer.appendChild(btn);
+            });
+
+            // 4. 加料
+            const topContainer = document.getElementById("toppingOptions");
+            topContainer.innerHTML = "";
+            toppingsList.forEach(top => {
+                const isSelected = modalSelection.toppings.some(t => t.id === top.id);
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = `topping-btn py-2 px-3 rounded-xl border border-gray-200 text-xs flex justify-between items-center transition ${isSelected ? 'active' : 'bg-white text-gray-700 hover:bg-gray-50'}`;
+                btn.innerHTML = `<span>${top.name}</span><span>+$${top.price}</span>`;
+                btn.addEventListener("click", () => {
+                    if (isSelected) {
+                        modalSelection.toppings = modalSelection.toppings.filter(t => t.id !== top.id);
+                    } else {
+                        modalSelection.toppings.push(top);
+                    }
+                    renderModalOptions();
+                    updateModalPrice();
+                });
+                topContainer.appendChild(btn);
+            });
+
+            document.getElementById("modalQty").textContent = modalSelection.qty;
+        }
+
+        function changeModalQty(delta) {
+            const newQty = modalSelection.qty + delta;
+            if (newQty >= 1 && newQty <= 50) {
+                modalSelection.qty = newQty;
+                document.getElementById("modalQty").textContent = newQty;
+                updateModalPrice();
+            }
+        }
+
+        function updateModalPrice() {
+            const basePrice = modalSelection.size === "M" ? currentModalDrink.priceM : currentModalDrink.priceL;
+            const toppingsPrice = modalSelection.toppings.reduce((sum, t) => sum + t.price, 0);
+            const total = (basePrice + toppingsPrice) * modalSelection.qty;
+            document.getElementById("modalTotalPrice").textContent = total;
+        }
+
+        // ================= 購物車操作 =================
+        function addToCart() {
+            const memberName = document.getElementById("buyerMemberName").value.trim();
+            if (!memberName) {
+                showToast("請輸入訂購人姓名或系級（方便團購分帳）！");
+                document.getElementById("buyerMemberName").focus();
+                return;
+            }
+            lastMemberName = memberName;
+            localStorage.setItem("nfuLastMemberName", memberName);
+
+            const basePrice = modalSelection.size === "M" ? currentModalDrink.priceM : currentModalDrink.priceL;
+            const toppingsPrice = modalSelection.toppings.reduce((sum, t) => sum + t.price, 0);
+            const unitPrice = basePrice + toppingsPrice;
+            const note = document.getElementById("drinkNote").value.trim();
+
+            const cartItem = {
+                cartId: Date.now() + Math.random(),
+                memberName: memberName,
+                name: currentModalDrink.name,
+                size: modalSelection.size,
+                sugar: modalSelection.sugar,
+                ice: modalSelection.ice,
+                toppings: modalSelection.toppings.map(t => t.name),
+                note: note,
+                unitPrice: unitPrice,
+                qty: modalSelection.qty
+            };
+
+            cart.push(cartItem);
+            updateCartUI();
+            closeCustomModal();
+            showToast(`已幫「${memberName}」加入 ${cartItem.name}！`);
+        }
+
+        function setCartViewMode(mode) {
+            cartViewMode = mode;
+            const groupBtn = document.getElementById("viewModeGroupBtn");
+            const listBtn = document.getElementById("viewModeListBtn");
+            if (mode === "group") {
+                groupBtn.className = "text-xs px-2.5 py-1 rounded-lg font-bold bg-teal-500 text-white transition";
+                listBtn.className = "text-xs px-2.5 py-1 rounded-lg font-bold bg-gray-100 text-gray-600 transition";
+            } else {
+                listBtn.className = "text-xs px-2.5 py-1 rounded-lg font-bold bg-teal-500 text-white transition";
+                groupBtn.className = "text-xs px-2.5 py-1 rounded-lg font-bold bg-gray-100 text-gray-600 transition";
+            }
+            updateCartUI();
+        }
+
+        function updateCartItemQty(cartId, delta) {
+            const index = cart.findIndex(item => item.cartId === cartId);
+            if (index === -1) return;
+
+            cart[index].qty += delta;
+            if (cart[index].qty <= 0) {
+                cart.splice(index, 1);
+            }
+            updateCartUI();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function updateCartUI() {
+            const totalCount = cart.reduce((sum, item) => sum + item.qty, 0);
+            const totalPrice = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
+            const uniqueMembers = [...new Set(cart.map(item => item.memberName || "未署名"))];
+
+            document.getElementById("headerCartBadge").textContent = totalCount;
+            document.getElementById("mobileTotalCount").textContent = totalCount;
+            document.getElementById("mobileTotalPrice").textContent = totalPrice;
+            document.getElementById("drawerTotalCount").textContent = totalCount;
+            document.getElementById("drawerMemberCount").textContent = uniqueMembers.length;
+            document.getElementById("drawerTotalPrice").textContent = totalPrice;
+
+            const listContainer = document.getElementById("cartItemsList");
+            if (cart.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center py-12 text-gray-400">
+                        <i class="fa-solid fa-basket-shopping text-5xl mb-3 text-gray-200"></i>
+                        <p class="font-medium text-gray-500">團購購物車目前是空的</p>
+                        <p class="text-xs mt-1">快揪虎科大的同學一起點飲料吧！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (cartViewMode === "group") {
+                const grouped = {};
+                cart.forEach(item => {
+                    const member = item.memberName || "未署名同學";
+                    if (!grouped[member]) grouped[member] = [];
+                    grouped[member].push(item);
+                });
+
+                listContainer.innerHTML = Object.entries(grouped).map(([member, items]) => {
+                    const memberSubtotal = items.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
+                    const memberCups = items.reduce((sum, i) => sum + i.qty, 0);
+                    return `
+                        <div class="bg-white rounded-2xl border border-teal-100 shadow-xs overflow-hidden">
+                            <div class="bg-teal-50/80 px-3.5 py-2 border-b border-teal-100 flex justify-between items-center">
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-user-graduate text-teal-600 text-xs"></i>
+                                    <span class="font-bold text-gray-800 text-sm">${escapeHtml(member)}</span>
+                                    <span class="text-[11px] text-gray-500">(${memberCups}杯)</span>
+                                </div>
+                                <span class="text-xs font-bold text-pink-600 bg-pink-50 px-2.5 py-0.5 rounded-full border border-pink-100">
+                                    應付 $${memberSubtotal}
+                                </span>
+                            </div>
+                            <div class="p-3 space-y-2.5">
+                                ${items.map(item => `
+                                    <div class="flex justify-between items-center gap-2 text-xs">
+                                        <div class="flex-1">
+                                            <div class="font-bold text-gray-800">${escapeHtml(item.name)} <span class="text-teal-600">(${item.size})</span></div>
+                                            <p class="text-gray-500 text-[11px]">
+                                                ${item.sugar} / ${item.ice}
+                                                ${item.toppings.length > 0 ? ` / +${item.toppings.join('、')}` : ''}
+                                            </p>
+                                            ${item.note ? `<p class="text-[11px] text-pink-500">備註：${escapeHtml(item.note)}</p>` : ''}
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-bold text-gray-700">$${item.unitPrice * item.qty}</span>
+                                            <div class="flex items-center bg-gray-50 border border-gray-200 rounded-full px-1 py-0.5">
+                                                <button type="button" onclick="updateCartItemQty(${item.cartId}, -1)" class="w-5 h-5 rounded-full hover:bg-gray-200 text-gray-600 font-bold">-</button>
+                                                <span class="w-5 text-center font-bold text-gray-800">${item.qty}</span>
+                                                <button type="button" onclick="updateCartItemQty(${item.cartId}, 1)" class="w-5 h-5 rounded-full hover:bg-gray-200 text-gray-600 font-bold">+</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join("")}
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            } else {
+                listContainer.innerHTML = cart.map(item => `
+                    <div class="bg-gray-50 rounded-2xl p-3.5 border border-gray-100 flex justify-between items-center gap-3">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-md">${escapeHtml(item.memberName || '未署名')}</span>
+                                <h4 class="font-bold text-gray-800 text-sm">${escapeHtml(item.name)}</h4>
+                                <span class="text-xs bg-teal-100 text-teal-700 font-bold px-2 py-0.5 rounded-md">${item.size}杯</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">
+                                ${item.sugar} / ${item.ice}
+                                ${item.toppings.length > 0 ? ` / +${item.toppings.join('、')}` : ''}
+                            </p>
+                            ${item.note ? `<p class="text-[11px] text-pink-500 mt-0.5">備註：${escapeHtml(item.note)}</p>` : ''}
+                            <p class="text-sm font-bold text-teal-600 mt-1.5">$${item.unitPrice * item.qty}</p>
+                        </div>
+
+                        <div class="flex items-center bg-white border border-gray-200 rounded-full px-1.5 py-1">
+                            <button type="button" onclick="updateCartItemQty(${item.cartId}, -1)" class="w-6 h-6 rounded-full hover:bg-gray-100 text-gray-600 text-xs font-bold">-</button>
+                            <span class="w-6 text-center text-xs font-bold text-gray-800">${item.qty}</span>
+                            <button type="button" onclick="updateCartItemQty(${item.cartId}, 1)" class="w-6 h-6 rounded-full hover:bg-gray-100 text-gray-600 text-xs font-bold">+</button>
+                        </div>
+                    </div>
+                `).join("");
+            }
+        }
+
+        function toggleCartDrawer() {
+            const drawer = document.getElementById("cartDrawer");
+            drawer.classList.toggle("hidden");
+        }
+
+        // ================= 送出訂單 =================
+        async function submitOrder() {
+            if (cart.length === 0) {
+                showToast("購物車內還沒有飲品喔！");
+                return;
+            }
+            const name = document.getElementById("customerName").value.trim();
+            const phone = document.getElementById("customerPhone").value.trim();
+            const orderType = document.getElementById("orderType").value;
+
+            if (!name || !phone) {
+                showToast("請填寫團購主揪人姓名與聯絡電話！");
+                return;
+            }
+
+            const totalCount = cart.reduce((sum, item) => sum + item.qty, 0);
+            const totalPrice = cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
+            const orderNumber = "NFU" + Math.floor(1000 + Math.random() * 9000);
+            const now = new Date();
+            const timestamp = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const memberTotals = {};
+            cart.forEach(item => {
+                const m = item.memberName || "未署名";
+                memberTotals[m] = (memberTotals[m] || 0) + (item.unitPrice * item.qty);
+            });
+            const splitHtml = Object.entries(memberTotals).map(([m, amt]) => 
+                `<div class="flex justify-between text-[11px] text-gray-500 pl-2"><span>• ${escapeHtml(m)}</span><span>$${amt}</span></div>`
+            ).join("");
+
+            const newOrderRecord = {
+                orderNumber: orderNumber,
+                groupTitle: groupInfo.title,
+                timestamp: timestamp,
+                createdAt: Date.now(),
+                status: "製作中",
+                orderType: orderType,
+                customerName: name,
+                customerPhone: phone,
+                totalCount: totalCount,
+                totalPrice: totalPrice,
+                items: JSON.parse(JSON.stringify(cart))
+            };
+            await SandboxDB.saveOrder(newOrderRecord, true);
+            updateHistoryUI();
+            updateAdminUI();
+
+            document.getElementById("orderSummaryReceipt").innerHTML = `
+                <div class="flex justify-between"><span>團購名稱：</span><strong class="text-pink-600">${escapeHtml(groupInfo.title)}</strong></div>
+                <div class="flex justify-between"><span>取餐號碼：</span><strong class="text-teal-600 text-sm">#${orderNumber}</strong></div>
+                <div class="flex justify-between"><span>訂購時間：</span><span>${timestamp}</span></div>
+                <div class="flex justify-between"><span>取餐方式：</span><span>${escapeHtml(orderType)}</span></div>
+                <div class="flex justify-between"><span>主揪人：</span><span>${escapeHtml(name)} (${escapeHtml(phone)})</span></div>
+                <div class="flex justify-between"><span>飲品數量：</span><span>共 ${totalCount} 杯 (${Object.keys(memberTotals).length} 人)</span></div>
+                <div class="pt-1 border-t border-gray-200/70">
+                    <span class="font-bold text-gray-700">團購個人分帳明細：</span>
+                    ${splitHtml}
+                </div>
+                <div class="border-t border-gray-200 pt-1.5 mt-1.5 flex justify-between font-bold text-gray-800">
+                    <span>應付總金額：</span>
+                    <span class="text-pink-600 text-sm">$${totalPrice}</span>
+                </div>
+            `;
+
+            cart = [];
+            updateCartUI();
+            toggleCartDrawer();
+
+            const successModal = document.getElementById("orderSuccessModal");
+            successModal.classList.remove("hidden");
+            successModal.classList.add("flex");
+        }
+
+        function closeSuccessModal() {
+            const successModal = document.getElementById("orderSuccessModal");
+            successModal.classList.add("hidden");
+            successModal.classList.remove("flex");
+        }
+
+        // ================= 歷史訂單功能 =================
+        function toggleHistoryDrawer() {
+            const drawer = document.getElementById("historyDrawer");
+            drawer.classList.toggle("hidden");
+        }
+
+        function updateHistoryUI() {
+            const badge = document.getElementById("historyBadge");
+            const clearBtn = document.getElementById("clearHistoryBtn");
+            const container = document.getElementById("historyItemsList");
+
+            if (orderHistory.length > 0) {
+                badge.textContent = orderHistory.length;
+                badge.classList.remove("hidden");
+                clearBtn.classList.remove("hidden");
+            } else {
+                badge.classList.add("hidden");
+                clearBtn.classList.add("hidden");
+            }
+
+            if (orderHistory.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center py-12 text-gray-400">
+                        <i class="fa-solid fa-receipt text-5xl mb-3 text-gray-200"></i>
+                        <p class="font-medium text-gray-500">尚無歷史訂單紀錄</p>
+                        <p class="text-xs mt-1">完成點餐後，您的訂單明細將自動保存在這裡</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = orderHistory.map((order, idx) => `
+                <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs space-y-3">
+                    <div class="flex justify-between items-start border-b border-gray-100 pb-2.5">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-teal-600 text-sm">#${escapeHtml(order.orderNumber)}</span>
+                                <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">${escapeHtml(order.orderType)}</span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 mt-1">${escapeHtml(order.timestamp)}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-bold text-pink-600 text-base">$${order.totalPrice}</span>
+                            <p class="text-[11px] text-gray-400">共 ${order.totalCount} 杯</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        ${order.items.map(item => `
+                            <div class="flex justify-between items-start text-xs">
+                                <div class="text-gray-700">
+                                    ${item.memberName ? `<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded mr-1">${escapeHtml(item.memberName)}</span>` : ''}
+                                    <span class="font-bold">${escapeHtml(item.name)}</span> (${item.size}) ×${item.qty}
+                                    <p class="text-[11px] text-gray-400">
+                                        ${item.sugar} / ${item.ice}
+                                        ${item.toppings && item.toppings.length > 0 ? ` / +${item.toppings.join('、')}` : ''}
+                                    </p>
+                                </div>
+                                <span class="text-gray-600 font-medium">$${item.unitPrice * item.qty}</span>
+                            </div>
+                        `).join("")}
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-50 flex justify-between items-center">
+                        <span class="text-[11px] text-gray-400">主揪：${escapeHtml(order.customerName)}</span>
+                        <button type="button" onclick="reorderHistory(${idx})" class="bg-teal-50 hover:bg-teal-500 text-teal-600 hover:text-white border border-teal-200 px-3 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 active:scale-95">
+                            <i class="fa-solid fa-rotate-right"></i>
+                            <span>再揪一次</span>
+                        </button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function reorderHistory(index) {
+            const targetOrder = orderHistory[index];
+            if (!targetOrder) return;
+
+            targetOrder.items.forEach(item => {
+                cart.push({
+                    ...item,
+                    cartId: Date.now() + Math.random()
+                });
+            });
+
+            if (targetOrder.customerName) document.getElementById("customerName").value = targetOrder.customerName;
+            if (targetOrder.customerPhone) document.getElementById("customerPhone").value = targetOrder.customerPhone;
+            if (targetOrder.orderType) document.getElementById("orderType").value = targetOrder.orderType;
+
+            updateCartUI();
+            toggleHistoryDrawer();
+            toggleCartDrawer();
+            showToast(`已將 #${targetOrder.orderNumber} 的飲品加入購物車！`);
+        }
+
+        async function clearOrderHistory() {
+            await SandboxDB.clearAll();
+            updateHistoryUI();
+            updateAdminUI();
+            showToast("已清空 Sandbox 資料庫中的所有訂單紀錄");
+        }
+
+        // ================= 後台 Sandbox 資料庫管理功能 =================
+        function toggleAdminDrawer() {
+            const drawer = document.getElementById("adminDrawer");
+            drawer.classList.toggle("hidden");
+            if (!drawer.classList.contains("hidden")) {
+                updateAdminUI();
+            }
+        }
+
+        function setAdminFilter(status) {
+            adminFilterStatus = status;
+            const btns = {
+                ALL: document.getElementById("filterAllBtn"),
+                "製作中": document.getElementById("filterPendingBtn"),
+                "已完成": document.getElementById("filterDoneBtn")
+            };
+            Object.entries(btns).forEach(([key, btn]) => {
+                if (key === status) {
+                    btn.className = "text-xs px-2.5 py-1.5 rounded-lg font-bold bg-slate-800 text-white transition";
+                } else {
+                    btn.className = "text-xs px-2.5 py-1.5 rounded-lg font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition";
+                }
+            });
+            updateAdminUI();
+        }
+
+        function updateAdminUI() {
+            const pendingCount = orderHistory.filter(o => (o.status || "製作中") === "製作中").length;
+            const totalRevenue = orderHistory.reduce((sum, o) => sum + (o.totalPrice || 0), 0);
+
+            // 更新頂部導覽列待處理徽章
+            const adminBadge = document.getElementById("adminPendingBadge");
+            if (pendingCount > 0) {
+                adminBadge.textContent = pendingCount;
+                adminBadge.classList.remove("hidden");
+            } else {
+                adminBadge.classList.add("hidden");
+            }
+
+            // 更新統計數據卡片
+            document.getElementById("statTotalOrders").textContent = orderHistory.length;
+            document.getElementById("statPendingOrders").textContent = pendingCount;
+            document.getElementById("statTotalRevenue").textContent = totalRevenue;
+
+            const filteredOrders = orderHistory.filter(o => {
+                const st = o.status || "製作中";
+                if (adminFilterStatus === "ALL") return true;
+                return st === adminFilterStatus;
+            });
+
+            const container = document.getElementById("adminOrderList");
+            if (filteredOrders.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
+                        <i class="fa-solid fa-database text-4xl mb-3 text-slate-200"></i>
+                        <p class="font-bold text-slate-600">Sandbox 資料庫目前無符合條件的訂單</p>
+                        <p class="text-xs mt-1">前台送出團購訂單後，資料將即時寫入瀏覽器資料庫</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredOrders.map(order => {
+                const status = order.status || "製作中";
+                const isDone = status === "已完成";
+                const statusBadgeClass = isDone 
+                    ? "bg-emerald-100 text-emerald-700 border-emerald-200" 
+                    : "bg-amber-100 text-amber-800 border-amber-200";
+
+                return `
+                    <div class="bg-white rounded-2xl border ${isDone ? 'border-slate-200 opacity-90' : 'border-amber-200 shadow-xs'} overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-slate-800 text-sm">#${escapeHtml(order.orderNumber)}</span>
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${statusBadgeClass}">${escapeHtml(status)}</span>
+                                <span class="text-xs text-slate-500">${escapeHtml(order.orderType)}</span>
+                            </div>
+                            <div class="text-xs text-slate-400 font-mono">${escapeHtml(order.timestamp)}</div>
+                        </div>
+
+                        <div class="p-4 space-y-3">
+                            <div class="flex flex-wrap justify-between items-center text-xs bg-slate-50/80 px-3 py-2 rounded-xl">
+                                <div>
+                                    <span class="text-slate-500">團名：</span><strong class="text-pink-600">${escapeHtml(order.groupTitle || '虎科大團購')}</strong>
+                                    <span class="mx-2 text-slate-300">|</span>
+                                    <span class="text-slate-500">主揪：</span><strong class="text-slate-800">${escapeHtml(order.customerName)}</strong> (${escapeHtml(order.customerPhone)})
+                                </div>
+                                <div class="font-bold text-slate-800">共 ${order.totalCount} 杯 / <span class="text-pink-600 text-sm">$${order.totalPrice}</span></div>
+                            </div>
+
+                            <!-- 飲品明細 -->
+                            <div class="divide-y divide-slate-100 border border-slate-100 rounded-xl px-3">
+                                ${order.items.map(item => `
+                                    <div class="py-2 flex justify-between items-center text-xs">
+                                        <div>
+                                            <span class="bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded text-[11px] mr-1">${escapeHtml(item.memberName || '未署名')}</span>
+                                            <strong class="text-slate-800">${escapeHtml(item.name)}</strong> <span class="text-teal-600 font-bold">(${item.size})</span>
+                                            <span class="text-slate-500 ml-1">${item.sugar} / ${item.ice} ${item.toppings && item.toppings.length > 0 ? `/ +${item.toppings.join('、')}` : ''}</span>
+                                            ${item.note ? `<span class="text-pink-500 ml-1">[備註:${escapeHtml(item.note)}]</span>` : ''}
+                                        </div>
+                                        <div class="font-mono font-bold text-slate-700 shrink-0 ml-2">×${item.qty} ($${item.unitPrice * item.qty})</div>
+                                    </div>
+                                `).join("")}
+                            </div>
+
+                            <!-- 後台操作按鈕 -->
+                            <div class="flex items-center justify-end gap-2 pt-1">
+                                <button type="button" onclick="deleteAdminOrder('${escapeHtml(order.orderNumber)}')" class="text-xs text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg font-medium transition">
+                                    <i class="fa-solid fa-trash-can mr-1"></i>刪除紀錄
+                                </button>
+                                <button type="button" onclick="toggleOrderStatus('${escapeHtml(order.orderNumber)}')" class="text-xs ${isDone ? 'bg-amber-500 hover:bg-amber-600' : 'bg-emerald-600 hover:bg-emerald-700'} text-white px-3.5 py-1.5 rounded-lg font-bold shadow-xs transition flex items-center gap-1">
+                                    <i class="fa-solid ${isDone ? 'fa-rotate-left' : 'fa-check'}"></i>
+                                    <span>${isDone ? '標記為製作中' : '標記為已完成'}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function toggleOrderStatus(orderNumber) {
+            const target = orderHistory.find(o => o.orderNumber === orderNumber);
+            if (!target) return;
+            target.status = (target.status === "已完成") ? "製作中" : "已完成";
+            await SandboxDB.saveOrder(target, true);
+            updateAdminUI();
+            updateHistoryUI();
+            showToast(`訂單 #${orderNumber} 狀態已更新為「${target.status}」`);
+        }
+
+        async function deleteAdminOrder(orderNumber) {
+            await SandboxDB.deleteOrder(orderNumber);
+            updateAdminUI();
+            updateHistoryUI();
+            showToast(`已從 Sandbox 資料庫刪除訂單 #${orderNumber}`);
+        }
+
+        // 匯出 Sandbox 資料庫為 JSON 檔案
+        function exportSandboxDB() {
+            if (orderHistory.length === 0) {
+                showToast("目前資料庫沒有訂單資料可匯出！");
+                return;
+            }
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                app: "虎科大偷點喝的不揪 - SandboxDB",
+                orders: orderHistory
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `NFU_DrinkOrders_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("已匯出 Sandbox 資料庫備份檔 (.json)！");
+        }
+
+        // 從 JSON 備份檔匯入還原至 Sandbox 資料庫
+        function importSandboxDB(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const ordersToImport = Array.isArray(parsed) ? parsed : (parsed.orders || []);
+                    if (!Array.isArray(ordersToImport) || ordersToImport.length === 0) {
+                        showToast("檔案格式錯誤或無訂單資料！");
+                        return;
+                    }
+                    for (const ord of ordersToImport) {
+                        if (ord.orderNumber && ord.items) {
+                            await SandboxDB.saveOrder(ord, true);
+                        }
+                    }
+                    orderHistory = await SandboxDB.getAllOrders();
+                    updateAdminUI();
+                    updateHistoryUI();
+                    showToast(`成功從備份檔還原 ${ordersToImport.length} 筆訂單！`);
+                } catch (err) {
+                    showToast("JSON 解析失敗，請確認檔案是否正確！");
+                } finally {
+                    event.target.value = "";
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ================= 虎科大團購設定與複製分享功能 =================
+        function updateGroupBannerUI() {
+            const subtext = document.getElementById("groupBannerSubtext");
+            const btnText = document.getElementById("groupSetupBtnText");
+            if (groupInfo.title) {
+                subtext.innerHTML = `目前團購：<strong class="text-pink-600">${escapeHtml(groupInfo.title)}</strong> ｜ 截止時間：<strong>${escapeHtml(groupInfo.deadline || '未設定')}</strong> ${groupInfo.host ? `｜ 主揪：${escapeHtml(groupInfo.host)}` : ''}`;
+                btnText.textContent = "編輯團購資訊";
+            }
+            if (groupInfo.host && !document.getElementById("customerName").value) {
+                document.getElementById("customerName").value = groupInfo.host;
+            }
+        }
+
+        function openGroupSetupModal() {
+            document.getElementById("groupTitleInput").value = groupInfo.title || "";
+            document.getElementById("groupDeadlineInput").value = groupInfo.deadline || "";
+            document.getElementById("groupHostInput").value = groupInfo.host || "";
+            const modal = document.getElementById("groupSetupModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeGroupSetupModal() {
+            const modal = document.getElementById("groupSetupModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function saveGroupSetup() {
+            groupInfo = {
+                title: document.getElementById("groupTitleInput").value.trim() || "虎科大偷點喝的不揪團",
+                deadline: document.getElementById("groupDeadlineInput").value.trim() || "隨時收單",
+                host: document.getElementById("groupHostInput").value.trim()
+            };
+            localStorage.setItem("nfuGroupInfo", JSON.stringify(groupInfo));
+            updateGroupBannerUI();
+            closeGroupSetupModal();
+            showToast("已更新虎科大團購資訊！");
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement("textarea");
+            textarea.value = text;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand("copy");
+                showToast(successMsg);
+            } catch (err) {
+                showToast("複製失敗，請手動選取複製");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyGroupShareText() {
+            const text = `🧋【虎科大偷點喝的不揪】開團啦！\n📌 團名：${groupInfo.title}\n⏰ 截止：${groupInfo.deadline}${groupInfo.host ? `\n🙋‍♂️ 主揪：${groupInfo.host}` : ''}\n👉 快來選飲料並填寫你的名字/系級，系統會自動算好分帳金額喔！`;
+            copyTextToClipboard(text, "已複製揪團邀請文案，快貼到 LINE 群組吧！");
+        }
+
+        function copySplitBillSummary() {
+            if (cart.length === 0) {
+                showToast("購物車目前沒有飲品可產生分帳明細！");
+                return;
+            }
+            const grouped = {};
+            cart.forEach(item => {
+                const m = item.memberName || "未署名同學";
+                if (!grouped[m]) grouped[m] = [];
+                grouped[m].push(item);
+            });
+
+            let lines = [`🧾【虎科大偷點喝的不揪】團購分帳明細 (${groupInfo.title})`, `------------------------------`];
+            let grandTotal = 0;
+            let grandCups = 0;
+
+            Object.entries(grouped).forEach(([member, items]) => {
+                const sub = items.reduce((s, i) => s + i.unitPrice * i.qty, 0);
+                grandTotal += sub;
+                lines.push(`👤 ${member}（應付 $${sub}）：`);
+                items.forEach(i => {
+                    grandCups += i.qty;
+                    const topStr = i.toppings.length > 0 ? `+${i.toppings.join('、')}` : '';
+                    lines.push(`   • ${i.name}(${i.size}) ${i.sugar}/${i.ice} ${topStr} ×${i.qty} ($${i.unitPrice * i.qty})`);
+                });
+            });
+
+            lines.push(`------------------------------`);
+            lines.push(`總計：共 ${grandCups} 杯 / 總金額 $${grandTotal}`);
+            copyTextToClipboard(lines.join("\n"), "已複製完整團購分帳明細，可直接貼到群組收錢！");
+        }
+
+        // ================= Toast 提示工具 =================
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById("toastMessage");
+            toast.textContent = msg;
+            toast.classList.remove("opacity-0");
+            toast.classList.add("opacity-100");
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove("opacity-100");
+                toast.classList.add("opacity-0");
+            }, 2500);
+        }
+
+        // ================= 飲品圖片上傳與對應管理 =================
+        function openImageManagerModal() {
+            renderImageManagerList();
+            const modal = document.getElementById("imageManagerModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeImageManagerModal() {
+            const modal = document.getElementById("imageManagerModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function renderImageManagerList() {
+            const container = document.getElementById("imageManagerList");
+            const allItems = menuData.flatMap(g => g.items.map(i => ({ ...i, category: g.category })));
+
+            container.innerHTML = allItems.map(item => {
+                const currentImg = getDrinkImageUrl(item);
+                return `
+                    <div class="bg-white p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                                ${currentImg 
+                                    ? `<img src="${escapeHtml(currentImg)}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/100x100/E0F2F1/0F766E?text=IMG'">`
+                                    : `<i class="fa-solid fa-mug-hot text-slate-300"></i>`
+                                }
+                            </div>
+                            <div class="truncate">
+                                <span class="text-[10px] text-teal-600 font-bold">${escapeHtml(item.category)}</span>
+                                <h4 class="font-bold text-slate-800 text-sm truncate">${escapeHtml(item.name)}</h4>
+                                <p class="text-[11px] text-slate-400 truncate">${currentImg ? (customDrinkImages[item.id] ? '已上傳自訂圖片' : `預設檔：${item.image}`) : '尚未設定圖片'}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${customDrinkImages[item.id] ? `
+                                <button type="button" onclick="resetDrinkImage('${item.id}')" class="text-xs text-rose-500 hover:bg-rose-50 px-2 py-1.5 rounded-lg font-medium transition" title="還原預設">
+                                    還原
+                                </button>
+                            ` : ''}
+                            <label class="text-xs bg-teal-500 hover:bg-teal-600 text-white px-3 py-1.5 rounded-lg font-bold cursor-pointer transition flex items-center gap-1">
+                                <i class="fa-solid fa-upload"></i> 上傳
+                                <input type="file" accept="image/*" class="hidden" onchange="handleDrinkImageUpload(event, '${item.id}', '${escapeHtml(item.name)}')">
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function handleDrinkImageUpload(event, drinkId, drinkName) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                // 使用 Canvas 壓縮圖片以節省瀏覽器 Sandbox 儲存空間
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement("canvas");
+                    const maxDim = 480;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+                    customDrinkImages[drinkId] = compressedDataUrl;
+                    localStorage.setItem("nfuCustomDrinkImages", JSON.stringify(customDrinkImages));
+                    renderImageManagerList();
+                    renderMenu();
+                    showToast(`已成功更新「${drinkName}」的圖片！`);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetDrinkImage(drinkId) {
+            delete customDrinkImages[drinkId];
+            localStorage.setItem("nfuCustomDrinkImages", JSON.stringify(customDrinkImages));
+            renderImageManagerList();
+            renderMenu();
+            showToast("已還原該飲品的預設圖片設定");
+        }
+    </script>
+</body>
+</html>
